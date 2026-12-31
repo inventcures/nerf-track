@@ -1,0 +1,28 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+
+# Local runtime state & databases
+data/*.db
+data/*.db-wal
+data/*.db-shm
+data/*.jsonl
+data/*.csv
+data/*.log
+data/tmp/
+
+# Generated local reports (dashboard is served dynamically)
+reports/*.html
+reports/*.md
