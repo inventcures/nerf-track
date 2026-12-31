@@ -240,6 +240,45 @@ WantedBy=timers.target
     return 0
 
 
+def _cmd_watch(args: argparse.Namespace) -> int:
+    from nerf_track.watch import BackoffPolicy, run_watch_loop
+
+    load_dotenv()
+    store = _get_store(args.data_dir)
+    models = (
+        [m.strip() for m in args.models.split(",") if m.strip()]
+        if args.models
+        else list(DEFAULT_AGY_GEMINI_MODELS)
+    )
+    profiles = tuple(p.strip() for p in args.profiles.split(",") if p.strip())
+    sync_url = (args.sync_to or os.environ.get("NERF_TRACK_REMOTE_URL", "")).strip()
+    ingest_token = os.environ.get("NERF_TRACK_INGEST_TOKEN", "").strip()
+
+    sync_fn = None
+    if sync_url and ingest_token:
+        def _sync_one(rid: str) -> None:
+            sync_to_remote(store=store, remote_url=sync_url, token=ingest_token, run_id=rid, limit=50)
+        sync_fn = _sync_one
+
+    policy = BackoffPolicy(
+        base_interval_seconds=max(30.0, float(args.base_interval)),
+        max_backoff_seconds=max(60.0, float(args.max_backoff)),
+        red_threshold=max(0.05, min(0.8, float(args.min_quota))),
+    )
+    res = run_watch_loop(
+        store=store,
+        adapter=AgyProvider(),
+        models=models,
+        profiles=profiles,
+        policy=policy,
+        sync_fn=sync_fn,
+        max_ticks=args.max_ticks,
+        log_fn=lambda msg: print(msg, flush=True),
+    )
+    print(json.dumps(res, indent=2), flush=True)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="nerf-track", description="Longitudinal LLM drift & nerfing monitor")
     parser.add_argument("--data-dir", default=None)
@@ -301,6 +340,16 @@ def main(argv: list[str] | None = None) -> None:
     p_med.add_argument("--noharm", default=None)
     p_med.add_argument("--limit", type=int, default=50)
     p_med.set_defaults(func=_cmd_medical_inspect)
+
+    p_wat = sub.add_parser("watch", help="Run adaptive Poisson-jittered local agy watcher with backoff & quota governor")
+    p_wat.add_argument("--base-interval", type=float, default=90.0, help="Mean seconds between probes (min 30s, Poisson jitter 0.5x-2.0x)")
+    p_wat.add_argument("--max-backoff", type=float, default=1800.0, help="Maximum exponential backoff seconds")
+    p_wat.add_argument("--min-quota", type=float, default=0.20, help="Pause when Gemini quota falls below this fraction")
+    p_wat.add_argument("--models", default="", help="Comma-separated agy model IDs")
+    p_wat.add_argument("--profiles", default="solo_lean,medical_lean", help="Comma-separated profiles to rotate")
+    p_wat.add_argument("--sync-to", default="", help="Remote Railway URL for live per-tick sync")
+    p_wat.add_argument("--max-ticks", type=int, default=0, help="Stop after N ticks (0 = run continuously)")
+    p_wat.set_defaults(func=_cmd_watch)
 
     args = parser.parse_args(argv)
     raise SystemExit(args.func(args))

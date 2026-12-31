@@ -194,6 +194,15 @@ uv run nerf-track contribute --scan-agy-dir --to https://nerf-track-production.u
 
 # Print ready-to-use cron & systemd --user templates
 uv run nerf-track schedule --print
+
+# Adaptive high-frequency local watcher (~90s Poisson-jittered, shuffled rotation,
+# full-jitter exponential backoff on throttling, live agy quota governor, live Railway sync)
+uv run nerf-track watch --base-interval 90 --max-backoff 1800 --min-quota 0.20
+# Or detached background daemon:
+setsid nohup ./scripts/run_local_agy_watch.sh >> data/watch.log 2>&1 < /dev/null &
+tail -f data/watch.log
+# Stop cleanly:
+kill "$(cat data/watch.pid)"
 ```
 
 ---
