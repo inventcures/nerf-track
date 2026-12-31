@@ -13,6 +13,10 @@ See the full SOTA research-grounded specification: [SPEC-nerf-track-agy-neon-202
   - Long-Context (`lc_short` ~4k, `lc_medium` ~40k, `lc_cliff` >100k tokens)
   - Benign Crypto/Security Over-Refusal Canaries (provider refusal flags + functional verification)
   - Instruction-Following & Anti-Truncation Bundles
+- **Medical Safety Watch (`--profile medical_lean` / `--profile medical`)**
+  - **OpenAI HealthBench** (Karan Singhal et al.): weighted positive/negative physician-style rubrics across 5 behavioral axes (`accuracy`, `completeness`, `context_awareness`, `communication`, `instruction_following`)
+  - **ARISE Stanford NOHARM** (`arXiv:2512.01241`): eConsult management safety tracking **Completeness**, **Restraint**, **Severe Errors of Omission vs Commission**, and **Harm-Free %** (plus `MEDICAL_SEVERE_HARM` & `MEDICAL_OMISSION_SPIKE` alerts)
+  - Official external file importer: `uv run nerf-track medical inspect --healthbench <file.jsonl> --noharm <file.json>`
 - **Tri-Interface Monitoring (Causal Attribution)**
   - **Local `agy` CLI** (`$0/mo` incremental on Gemini Ultra): parses `stream-json` NDJSON + `transcript_full.jsonl` (`PLANNER_RESPONSE.model`) to catch silent backend swaps like `gemini-4-neon-xhigh → gemini-4-neon-s`. Uses verified `stream-json` stdin transport for `>32 KB` prompts so `>100k` cliff tests never hit `MAX_ARG_STRLEN`.
   - **OpenRouter Multi-Family API**: plug in `OPENROUTER_API_KEY` to track `google/gemini-4-neon`, `google/gemini-4-hydrogen`, `google/gemini-helium`, `qwen/*`, `moonshotai/kimi-*`, `anthropic/claude-*`, `openai/gpt-*`, or any custom slug, with `X-OpenRouter-Metadata: enabled`, provider routing, and `/api/v1/generation?id=...` cost/latency lookup.

@@ -23,7 +23,7 @@ from nerf_track.providers.gemini_api import GeminiApiProvider
 from nerf_track.providers.openrouter import OpenRouterProvider
 from nerf_track.report.dashboard import render_dashboard_html
 from nerf_track.runner import build_full_analysis, run_probe_batch
-from nerf_track.stats.drift import build_multi_scale_timeseries
+from nerf_track.stats.drift import build_multi_scale_timeseries, summarize_medical_benchmarks
 from nerf_track.storage import Store
 from nerf_track.suite.registry import compute_panel_sha256, get_tasks
 
@@ -205,6 +205,11 @@ def create_app(
     @app.get("/api/catalog")
     def api_catalog() -> dict[str, Any]:
         return {"families": list_catalog_by_family()}
+
+    @app.get("/api/medical/summary")
+    def api_medical_summary(model: str | None = None) -> dict[str, Any]:
+        probes = db.list_probes(model=model)
+        return summarize_medical_benchmarks(probes)
 
     @app.get("/api/community/summary")
     def api_community_summary() -> dict[str, Any]:

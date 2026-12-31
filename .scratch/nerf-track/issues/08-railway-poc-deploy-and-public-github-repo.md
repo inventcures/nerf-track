@@ -4,9 +4,9 @@
 
 **Blocked by:** 07
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Full `pytest` suite and `nerf-track verify-suite` pass with zero errors
-- [ ] Live local `agy` smoke test records real `observed_model`, `thinking_tokens`, `thinking_share`, and graded scores
-- [ ] `Dockerfile`, `railway.toml`, `scripts/run_local_agy_sync.sh`, and `README.md` are committed cleanly with zero secrets
-- [ ] Railway PoC deploys cleanly, `/health` returns `200 OK`, `/` serves the dashboard, and synced `agy` smoke data appears in `/api/status`
+- [x] Full `pytest` suite and `nerf-track verify-suite` pass with zero errors
+- [x] Live local `agy` smoke test records real `observed_model`, `thinking_tokens`, `thinking_share`, and graded scores
+- [x] `Dockerfile`, `railway.toml`, `scripts/run_local_agy_sync.sh`, and `README.md` are committed cleanly with zero secrets
+- [x] Railway PoC deploys cleanly, `/health` returns `200 OK`, `/` serves the dashboard, and synced `agy` smoke data appears in `/api/status`

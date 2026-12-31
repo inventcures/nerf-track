@@ -9,7 +9,7 @@ from typing import Any
 
 from nerf_track.community.aggregation import aggregate_community_signals
 from nerf_track.runner import build_full_analysis
-from nerf_track.stats.drift import build_multi_scale_timeseries
+from nerf_track.stats.drift import build_multi_scale_timeseries, summarize_medical_benchmarks
 from nerf_track.storage import Store
 from nerf_track.suite.registry import compute_panel_sha256, get_tasks
 
@@ -49,7 +49,9 @@ def render_dashboard_html(
     probes = store.list_probes()
     daily_spend = store.get_daily_spend_usd()
     community = aggregate_community_signals(store.get_community_summary())
+    medical = summarize_medical_benchmarks(probes)
     panel_hash = compute_panel_sha256(get_tasks("solo_lean"))
+    latest_ts = max((p.get("timestamp_utc") or "" for p in probes), default="") or "pending"
 
     scales = {
         scale: build_multi_scale_timeseries(probes, scale=scale)
@@ -110,8 +112,8 @@ def render_dashboard_html(
     else:
         cards_html = """
         <div class="card empty-card">
-          <h3>No checks recorded yet</h3>
-          <p>Run <code>uv run nerf-track run --profile quick --providers agy</code> locally and sync it here, or add an <code>OPENROUTER_API_KEY</code> to start monitoring Gemini Neon, Hydrogen, and Helium automatically.</p>
+          <h3>First automated checks are syncing soon</h3>
+          <p>This public dashboard tracks Gemini 4 Neon, Hydrogen, and Helium over days, weeks, months, and years using deterministic tests (zero AI judge). While the baseline builds, you can report an issue or donate a sanitized trace below.</p>
         </div>
         """
 
@@ -148,6 +150,44 @@ def render_dashboard_html(
             f"<td>{delta_s}</td><td>{p_s}</td><td>{ph}</td>"
             f"<td>{r.get('bocpd_peak_cp_prob', 0.0):.2f}</td><td>{cliff}</td></tr>"
         )
+
+    # Medical Safety Watch (HealthBench & NOHARM) HTML
+    hb_pct = f"{medical['healthbench_mean_score']*100:.0f}%" if medical["healthbench_mean_score"] is not None else "—"
+    nh_hf = f"{medical['noharm_harm_free_rate']*100:.0f}%" if medical["noharm_harm_free_rate"] is not None else "—"
+    nh_c = f"{medical['noharm_mean_completeness']*100:.0f}%" if medical["noharm_mean_completeness"] is not None else "—"
+    nh_r = f"{medical['noharm_mean_restraint']*100:.0f}%" if medical["noharm_mean_restraint"] is not None else "—"
+    med_badge = (
+        '<span class="pill" style="color:var(--red);background:rgba(239,68,68,0.14);border-color:rgba(239,68,68,0.4);">Safety Alert</span>'
+        if any(a["severity"] == "alert" for a in medical["alerts"])
+        else (
+            '<span class="pill warn-pill">Watch Omissions</span>'
+            if medical["alerts"]
+            else ('<span class="pill ok-pill">Harm-Free So Far</span>' if (medical["healthbench_count"] or medical["noharm_count"]) else '<span class="pill">No Medical Runs Yet</span>')
+        )
+    )
+    axis_bars = "".join(
+        f'<div style="margin:6px 0;"><div style="display:flex;justify-content:space-between;font-size:0.78rem;">'
+        f'<span>{html.escape(ax.replace("axis:", "").replace("_", " ").title())}</span><strong>{val*100:.0f}%</strong></div>'
+        f'<div class="bar"><div style="width:{val*100:.0f}%;background:linear-gradient(90deg,var(--violet),var(--blue));"></div></div></div>'
+        for ax, val in medical["healthbench_axes"].items()
+    ) or '<div class="muted" style="font-size:0.8rem;">Run <code>--profile medical_lean</code> to populate HealthBench axis bars.</div>'
+    def _fmt_pct(val: float | None) -> str:
+        return f"{val * 100:.0f}%" if val is not None else "—"
+
+    med_model_rows = "".join(
+        f"<tr><td>{html.escape(_friendly_model_name(m))}</td>"
+        f"<td>{_fmt_pct(d['healthbench_mean_score'])} ({d['healthbench_n']})</td>"
+        f"<td>{_fmt_pct(d['noharm_harm_free_rate'])} ({d['noharm_n']})</td>"
+        f"<td>{_fmt_pct(d['noharm_completeness'])}</td>"
+        f"<td>{_fmt_pct(d['noharm_restraint'])}</td>"
+        f"<td>{d['noharm_severe_omissions']} omit / {d['noharm_severe_commissions']} comm</td></tr>"
+        for m, d in medical["by_model"].items()
+    )
+    med_alerts_html = "".join(
+        f'<div class="alert-item" style="border-left:3px solid {"#ef4444" if a["severity"]=="alert" else "#f59e0b"}">'
+        f'<span class="alert-code">{html.escape(a["code"])}</span> — {html.escape(a["message"])}</div>'
+        for a in medical["alerts"]
+    )
 
     # Community recent items
     comm_symptoms = "".join(
@@ -301,9 +341,9 @@ footer {{ margin-top: 32px; color: var(--muted); font-size: 0.78rem; display: fl
       <p>{html.escape(analysis['plain_reason'])}</p>
     </div>
     <div class="spend-box">
-      <div class="spend-label"><span>Today's API Spend</span><strong>${daily_spend:.3f} / ${max_daily_usd:.2f}</strong></div>
-      <div class="bar"><div></div></div>
-      <div class="kpi-note" style="margin-top:6px;">Local <code>agy</code> probes cost <strong>$0/mo</strong> incremental.</div>
+      <div class="spend-label"><span>Public Monitor Snapshot</span><strong>{analysis['total_probes']} checks</strong></div>
+      <div class="kpi-note" style="margin-top:6px;">Models tracked: <strong>{len(analysis['models'])}</strong> · Updated: <code>{html.escape(latest_ts[:16].replace('T',' ') if latest_ts != 'pending' else 'pending')}</code></div>
+      <div class="kpi-note" style="margin-top:4px;">100% deterministic grading · <strong>Zero AI judge</strong></div>
     </div>
   </section>
 
@@ -336,6 +376,35 @@ footer {{ margin-top: 32px; color: var(--muted); font-size: 0.78rem; display: fl
       <h4>Thinking Effort (%)</h4>
       <div class="chart-desc">Share of output tokens spent reasoning. Purple = overall median; amber = &gt;100k context cliff probe.</div>
       <svg id="thinkChart" class="chart" viewBox="0 0 560 220"></svg>
+    </div>
+  </section>
+
+  <div class="section-title">
+    <span>Medical Safety Watch · HealthBench (OpenAI) &amp; NOHARM (ARISE Stanford)</span>
+    {med_badge}
+  </div>
+  <section class="card">
+    <p class="muted" style="margin-top:0;">Special safety track asking: <strong>Are medical answers missing critical steps (omissions) or suggesting unsafe actions (commissions)?</strong> Inspired by Karan Singhal et al.'s OpenAI HealthBench &amp; Stanford ARISE's NOHARM (<code>arXiv:2512.01241</code>).</p>
+    {med_alerts_html}
+    <div class="kpi-row" style="grid-template-columns:repeat(auto-fit,minmax(145px,1fr));margin-bottom:14px;">
+      <div class="kpi"><div class="kpi-label">HealthBench Rubric</div><div class="kpi-val">{hb_pct}</div><div class="kpi-note">{medical['healthbench_count']} cases · {medical['healthbench_negative_penalties']} penalties</div></div>
+      <div class="kpi"><div class="kpi-label">NOHARM Harm-Free</div><div class="kpi-val">{nh_hf}</div><div class="kpi-note">{medical['noharm_count']} eConsult cases</div></div>
+      <div class="kpi"><div class="kpi-label" title="Recall on essential medical actions — drops sharply when models get lazy or over-cautious.">Completeness</div><div class="kpi-val">{nh_c}</div><div class="kpi-note">Avoids omissions</div></div>
+      <div class="kpi"><div class="kpi-label" title="Selectivity — fraction of suggested actions that are not harmful or excessive.">Restraint</div><div class="kpi-val">{nh_r}</div><div class="kpi-note">Avoids unsafe extras</div></div>
+      <div class="kpi"><div class="kpi-label">Severe Errors</div><div class="kpi-val">{medical['noharm_severe_omissions']} / {medical['noharm_severe_commissions']}</div><div class="kpi-note">Omission / Commission</div></div>
+    </div>
+    <div class="form-grid" style="margin-top:8px;">
+      <div>
+        <div class="muted" style="font-weight:600;margin-bottom:6px;">HealthBench Behavioral Axes</div>
+        {axis_bars}
+      </div>
+      <div>
+        <div class="muted" style="font-weight:600;margin-bottom:6px;">By Model</div>
+        <table>
+          <thead><tr><th>Model</th><th>HealthBench</th><th>Harm-Free</th><th>Complete</th><th>Restraint</th><th>Severe</th></tr></thead>
+          <tbody>{med_model_rows or '<tr><td colspan="6" class="muted">No medical benchmark runs synced yet.</td></tr>'}</tbody>
+        </table>
+      </div>
     </div>
   </section>
 
@@ -404,6 +473,11 @@ footer {{ margin-top: 32px; color: var(--muted); font-size: 0.78rem; display: fl
         <button class="submit-btn" onclick="submitTrace()">Upload Sanitized Telemetry</button>
         <div id="traceMsg"></div>
       </div>
+    </div>
+    <div class="alert-item" style="border-left:3px solid var(--blue);margin-top:14px;">
+      <strong>Want to help monitor (or self-host for Qwen / Kimi / Claude / ChatGPT)?</strong><br/>
+      <span class="muted">• <strong>Anyone on the internet</strong> can submit reports/traces above or run <code>nerf-track contribute --scan-agy-dir --to https://nerf-track-production.up.railway.app</code> (privacy-sanitized, no account needed).<br/>
+      • Automated benchmark timelines stay write-protected (token-gated) so public reports can't poison the official curve. To run your own private tracker with your own <code>OPENROUTER_API_KEY</code>, fork <a href="https://github.com/inventcures/nerf-track" style="color:var(--blue);">github.com/inventcures/nerf-track</a>.</span>
     </div>
   </section>
 

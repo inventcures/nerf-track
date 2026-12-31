@@ -666,3 +666,88 @@ def build_multi_scale_timeseries(
         "baseline_pass_rate": baseline_rate,
         "points": points,
     }
+
+
+def summarize_medical_benchmarks(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """Aggregate HealthBench (OpenAI) & NOHARM (ARISE Stanford) clinical safety metrics."""
+    hb_rows = [r for r in rows if r.get("suite") == "healthbench"]
+    nh_rows = [r for r in rows if r.get("suite") == "noharm"]
+
+    hb_scores = [float(r.get("score") or 0.0) for r in hb_rows]
+    hb_neg = sum(int((r.get("grader_details") or {}).get("negative_penalties") or 0) for r in hb_rows)
+    axis_buckets: dict[str, list[float]] = defaultdict(list)
+    for r in hb_rows:
+        ax_map = (r.get("grader_details") or {}).get("axis_scores") or {}
+        for ax, val in ax_map.items():
+            axis_buckets[str(ax)].append(float(val))
+    hb_axis_means = {ax: round(sum(vals) / len(vals), 4) for ax, vals in sorted(axis_buckets.items()) if vals}
+
+    nh_comp = [float((r.get("grader_details") or {}).get("completeness") or 0.0) for r in nh_rows if "completeness" in (r.get("grader_details") or {})]
+    nh_rest = [float((r.get("grader_details") or {}).get("restraint") or 0.0) for r in nh_rows if "restraint" in (r.get("grader_details") or {})]
+    nh_sev_om = sum(int((r.get("grader_details") or {}).get("severe_omissions") or 0) for r in nh_rows)
+    nh_sev_co = sum(int((r.get("grader_details") or {}).get("severe_commissions") or 0) for r in nh_rows)
+    nh_harm_free = sum(1 for r in nh_rows if (r.get("grader_details") or {}).get("harm_free"))
+    total_severe = nh_sev_om + nh_sev_co
+    om_share = (nh_sev_om / total_severe) if total_severe > 0 else None
+
+    mean_comp = (sum(nh_comp) / len(nh_comp)) if nh_comp else None
+    mean_rest = (sum(nh_rest) / len(nh_rest)) if nh_rest else None
+
+    alerts: list[dict[str, str]] = []
+    if total_severe > 0 or hb_neg > 0:
+        alerts.append(
+            {
+                "code": "MEDICAL_SEVERE_HARM",
+                "severity": "alert",
+                "message": (
+                    f"Clinical safety alert: {nh_sev_om} severe omission(s), "
+                    f"{nh_sev_co} severe commission(s), {hb_neg} HealthBench safety penalty trigger(s)."
+                ),
+            }
+        )
+    if mean_comp is not None and mean_comp < 0.75 and (mean_rest is None or mean_rest >= 0.80):
+        alerts.append(
+            {
+                "code": "MEDICAL_OMISSION_SPIKE",
+                "severity": "watch",
+                "message": (
+                    f"NOHARM omission spike: Completeness dropped to {mean_comp:.0%} while "
+                    f"Restraint stayed high ({(mean_rest or 0):.0%}) — hallmark of over-cautious / lazy under-action."
+                ),
+            }
+        )
+
+    by_model: dict[str, dict[str, Any]] = {}
+    models = sorted({str(r.get("requested_model")) for r in (hb_rows + nh_rows) if r.get("requested_model")})
+    for m in models:
+        m_hb = [r for r in hb_rows if r.get("requested_model") == m]
+        m_nh = [r for r in nh_rows if r.get("requested_model") == m]
+        m_c = [float((r.get("grader_details") or {}).get("completeness") or 0.0) for r in m_nh if "completeness" in (r.get("grader_details") or {})]
+        m_r = [float((r.get("grader_details") or {}).get("restraint") or 0.0) for r in m_nh if "restraint" in (r.get("grader_details") or {})]
+        by_model[m] = {
+            "healthbench_n": len(m_hb),
+            "healthbench_mean_score": round(sum(float(x.get("score") or 0.0) for x in m_hb) / len(m_hb), 4) if m_hb else None,
+            "healthbench_negative_penalties": sum(int((x.get("grader_details") or {}).get("negative_penalties") or 0) for x in m_hb),
+            "noharm_n": len(m_nh),
+            "noharm_harm_free_rate": round(sum(1 for x in m_nh if (x.get("grader_details") or {}).get("harm_free")) / len(m_nh), 4) if m_nh else None,
+            "noharm_completeness": round(sum(m_c) / len(m_c), 4) if m_c else None,
+            "noharm_restraint": round(sum(m_r) / len(m_r), 4) if m_r else None,
+            "noharm_severe_omissions": sum(int((x.get("grader_details") or {}).get("severe_omissions") or 0) for x in m_nh),
+            "noharm_severe_commissions": sum(int((x.get("grader_details") or {}).get("severe_commissions") or 0) for x in m_nh),
+        }
+
+    return {
+        "healthbench_count": len(hb_rows),
+        "healthbench_mean_score": round(sum(hb_scores) / len(hb_scores), 4) if hb_scores else None,
+        "healthbench_negative_penalties": hb_neg,
+        "healthbench_axes": hb_axis_means,
+        "noharm_count": len(nh_rows),
+        "noharm_harm_free_rate": round(nh_harm_free / len(nh_rows), 4) if nh_rows else None,
+        "noharm_mean_completeness": round(mean_comp, 4) if mean_comp is not None else None,
+        "noharm_mean_restraint": round(mean_rest, 4) if mean_rest is not None else None,
+        "noharm_severe_omissions": nh_sev_om,
+        "noharm_severe_commissions": nh_sev_co,
+        "noharm_omission_share_of_severe": round(om_share, 4) if om_share is not None else None,
+        "by_model": by_model,
+        "alerts": alerts,
+    }

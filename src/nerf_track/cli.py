@@ -30,9 +30,9 @@ def _get_store(data_dir: str | None = None) -> Store:
 
 
 def _cmd_verify_suite(_args: argparse.Namespace) -> int:
-    for prof in ("solo_lean", "quick", "daily", "cliff"):
+    for prof in ("solo_lean", "quick", "daily", "cliff", "medical_lean", "medical"):
         tasks = get_tasks(prof)
-        print(f"{prof:10s} tasks={len(tasks):2d} panel_sha256={compute_panel_sha256(tasks)}")
+        print(f"{prof:13s} tasks={len(tasks):2d} panel_sha256={compute_panel_sha256(tasks)}")
     failures = 0
     for task in get_tasks("daily"):
         if task.reference_solution:
@@ -43,6 +43,23 @@ def _cmd_verify_suite(_args: argparse.Namespace) -> int:
     if failures:
         return 1
     print("verify-suite: ALL reference solutions passed.")
+    return 0
+
+
+def _cmd_medical_inspect(args: argparse.Namespace) -> int:
+    from nerf_track.suite.medical_import import load_healthbench_jsonl, load_noharm_json
+
+    out: dict[str, object] = {}
+    if args.healthbench:
+        tasks = load_healthbench_jsonl(args.healthbench, limit=args.limit)
+        out["healthbench"] = {"loaded": len(tasks), "panel_sha256": compute_panel_sha256(tasks)}
+    if args.noharm:
+        tasks = load_noharm_json(args.noharm, limit=args.limit)
+        out["noharm"] = {"loaded": len(tasks), "panel_sha256": compute_panel_sha256(tasks)}
+    if not out:
+        out["built_in_medical_lean"] = len(get_tasks("medical_lean"))
+        out["built_in_medical"] = len(get_tasks("medical"))
+    print(json.dumps(out, indent=2))
     return 0
 
 
@@ -277,6 +294,13 @@ def main(argv: list[str] | None = None) -> None:
     p_sch = sub.add_parser("schedule", help="Print cron & systemd --user templates")
     p_sch.add_argument("--print", dest="print_templates", action="store_true", default=True)
     p_sch.set_defaults(func=_cmd_schedule)
+
+    p_med = sub.add_parser("medical", help="Inspect external HealthBench/NOHARM files")
+    p_med.add_argument("action", choices=["inspect"])
+    p_med.add_argument("--healthbench", default=None)
+    p_med.add_argument("--noharm", default=None)
+    p_med.add_argument("--limit", type=int, default=50)
+    p_med.set_defaults(func=_cmd_medical_inspect)
 
     args = parser.parse_args(argv)
     raise SystemExit(args.func(args))

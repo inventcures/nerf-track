@@ -9,6 +9,7 @@ from collections.abc import Sequence
 from nerf_track.suite.coding import CODING_TASKS
 from nerf_track.suite.instruction_following import INSTRUCTION_FOLLOWING_TASKS
 from nerf_track.suite.long_context import LONG_CONTEXT_TASKS
+from nerf_track.suite.medical import MEDICAL_TASKS
 from nerf_track.suite.models import TaskSpec
 from nerf_track.suite.reasoning import REASONING_TASKS
 from nerf_track.suite.refusal_canary import REFUSAL_CANARY_TASKS
@@ -21,9 +22,10 @@ ALL_TASKS: tuple[TaskSpec, ...] = (
     + LONG_CONTEXT_TASKS
     + REFUSAL_CANARY_TASKS
     + INSTRUCTION_FOLLOWING_TASKS
+    + MEDICAL_TASKS
 )
 
-VALID_PROFILES = ("solo_lean", "quick", "daily", "full", "cliff")
+VALID_PROFILES = ("solo_lean", "quick", "daily", "full", "cliff", "medical_lean", "medical")
 
 
 def get_tasks(
