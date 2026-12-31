@@ -4,10 +4,10 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Manual report validator enforces symptom taxonomy, severity bounds, and scrubs keys/emails/URL tokens
-- [ ] Trace sanitizer strips all prompt text, response text, thinking text, tool arguments, paths, keys, and conversation/user IDs across all 4 formats
-- [ ] Produces deterministic `dedup_hash` for trace deduplication
-- [ ] Community aggregator computes rolling counts, Wilson 95% CIs, `low_sample` flags (`n < 10`), and trace `thinking_share` medians
-- [ ] Rate limiter uses ephemeral hourly-rotated salted hashes with zero IP persistence
+- [x] Manual report validator enforces symptom taxonomy, severity bounds, and scrubs keys/emails/URL tokens
+- [x] Trace sanitizer strips all prompt text, response text, thinking text, tool arguments, paths, keys, and conversation/user IDs across all 4 formats
+- [x] Produces deterministic `dedup_hash` for trace deduplication
+- [x] Community aggregator computes rolling counts, Wilson 95% CIs, `low_sample` flags (`n < 10`), and trace `thinking_share` medians
+- [x] Rate limiter uses ephemeral hourly-rotated salted hashes with zero IP persistence
