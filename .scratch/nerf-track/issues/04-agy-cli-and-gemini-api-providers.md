@@ -4,9 +4,9 @@
 
 **Blocked by:** 02, 03
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] `agy` adapter uses stdin transport safely for prompts larger than 32 KB (verified against `agy 1.6.7`)
-- [ ] `agy` adapter parses NDJSON events and `transcript_full.jsonl`, flagging `model_mismatch` on backend swaps
-- [ ] Direct Gemini API adapter configures `ThinkingConfig`, runs multi-turn tools, and records `model_version`, `thoughts_token_count`, and `block_reason`
-- [ ] Both adapters normalize token accounting to the shared `ProviderResponse` contract
+- [x] `agy` adapter uses stdin transport safely for prompts larger than 32 KB (verified against `agy 1.6.7`)
+- [x] `agy` adapter parses NDJSON events and `transcript_full.jsonl`, flagging `model_mismatch` on backend swaps
+- [x] Direct Gemini API adapter configures `ThinkingConfig`, runs multi-turn tools, and records `model_version`, `thoughts_token_count`, and `block_reason`
+- [x] Both adapters normalize token accounting to the shared `ProviderResponse` contract

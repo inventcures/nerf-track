@@ -4,10 +4,10 @@
 
 **Blocked by:** 01, 02
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Catalog exposes Gemini, Qwen, Kimi, Claude, and ChatGPT presets with reference per-1M pricing metadata
-- [ ] OpenRouter adapter sends `reasoning.effort`, `X-OpenRouter-Metadata: enabled`, optional provider routing, and handles multi-turn `tools`
-- [ ] Truncated reasoning (`finish_reason == "length"`) and refusal flags are captured explicitly
-- [ ] Optional `GET /api/v1/generation?id=...` enrichment retries on 404 with backoff
-- [ ] Token math normalizes `thinking_share` consistently and records exact `cost_usd`
+- [x] Catalog exposes Gemini, Qwen, Kimi, Claude, and ChatGPT presets with reference per-1M pricing metadata
+- [x] OpenRouter adapter sends `reasoning.effort`, `X-OpenRouter-Metadata: enabled`, optional provider routing, and handles multi-turn `tools`
+- [x] Truncated reasoning (`finish_reason == "length"`) and refusal flags are captured explicitly
+- [x] Optional `GET /api/v1/generation?id=...` enrichment retries on 404 with backoff
+- [x] Token math normalizes `thinking_share` consistently and records exact `cost_usd`
