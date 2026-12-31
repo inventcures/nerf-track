@@ -4,10 +4,10 @@
 
 **Blocked by:** 03, 04, 05, 06
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Runner skips paid API calls cleanly once daily spend cap is reached
-- [ ] Dashboard renders a plain-English **"Is it nerfed right now?"** hero verdict + expandable statistical drawer, KPI cards, interactive **Days (7D/30D) · Weeks (12W) · Months (12M) · Years (ALL)** time-scale switcher, inline SVG charts (pass rate + CI band, thinking share, `lc_cliff`, backend-swap pins), model filter pills, spend meter, and segregated community panel with interactive submission forms + live privacy preview
-- [ ] FastAPI serves `/health`, `/`, `/api/status`, `/api/analysis`, `/api/timeseries`, `/api/runs`, `/api/catalog`, `/api/community/summary`, `/api/reports/manual`, `/api/reports/trace`, `/api/ingest`, `/api/trigger-run`
-- [ ] Auth-protected endpoints reject missing/invalid Bearer tokens
-- [ ] In-process lifespan scheduler runs `solo_lean` only when enabled and API key is configured
+- [x] Runner skips paid API calls cleanly once daily spend cap is reached
+- [x] Dashboard renders a plain-English **"Is it nerfed right now?"** hero verdict + expandable statistical drawer, KPI cards, interactive **Days (7D/30D) · Weeks (12W) · Months (12M) · Years (ALL)** time-scale switcher, inline SVG charts (pass rate + CI band, thinking share, `lc_cliff`, backend-swap pins), model filter pills, spend meter, and segregated community panel with interactive submission forms + live privacy preview
+- [x] FastAPI serves `/health`, `/`, `/api/status`, `/api/analysis`, `/api/timeseries`, `/api/runs`, `/api/catalog`, `/api/community/summary`, `/api/reports/manual`, `/api/reports/trace`, `/api/ingest`, `/api/trigger-run`
+- [x] Auth-protected endpoints reject missing/invalid Bearer tokens
+- [x] In-process lifespan scheduler runs `solo_lean` only when enabled and API key is configured
