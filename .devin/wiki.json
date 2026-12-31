@@ -1,0 +1,47 @@
+{
+  "repo_notes": [
+    {
+      "content": "nerf-track is an open-source, zero LLM-as-a-judge longitudinal LLM performance drift and nerfing monitor. It supports Antigravity CLI (agy), OpenRouter multi-family APIs (Gemini, Qwen, Kimi, Claude, ChatGPT, and arbitrary slugs), and Direct Gemini API (google-genai), plus dedicated medical safety monitoring modeled on OpenAI HealthBench and Stanford ARISE NOHARM (arXiv:2512.01241)."
+    },
+    {
+      "content": "Pre-registered panel_sha256 hashes live in PREREGISTRATION.md and must remain unchanged across longitudinal windows. Community manual reports and sanitized traces are strictly segregated from automated benchmark alerts."
+    }
+  ],
+  "pages": [
+    {
+      "title": "Overview and Architecture",
+      "purpose": "Explain the motivation behind nerf-track, the dual-mode design (zero-cost local agy Gemini Ultra harness sync + general OpenRouter multi-family cloud monitoring), and the end-to-end data flow from probes to SQLite WAL storage, drift detection, and the lay-user multi-timescale dashboard.",
+      "parent": null
+    },
+    {
+      "title": "Frozen 6-Axis Probe Suite and Graders",
+      "purpose": "Document coding (isolated python -I subprocesses), reasoning (exact math/logic/FSM), tool_use (workspace inspection + schema routing + abstention), long_context (4k, 40k, >100k thinking cliff), refusal_canary (benign crypto/security), instruction_following, profiles, and canonical panel_sha256 hashing.",
+      "parent": null
+    },
+    {
+      "title": "Medical Safety Watch (HealthBench and NOHARM)",
+      "purpose": "Explain the clinical safety track modeled on OpenAI HealthBench (positive/negative rubrics across 5 axes) and ARISE Stanford NOHARM (Completeness vs Restraint, severe errors of omission vs commission), official JSONL/JSON importers, and MEDICAL_SEVERE_HARM / MEDICAL_OMISSION_SPIKE alerts.",
+      "parent": null
+    },
+    {
+      "title": "Multi-Provider Adapters",
+      "purpose": "Detail the shared ProviderResponse contract, OpenRouterProvider (reasoning.effort, X-OpenRouter-Metadata, /api/v1/generation backoff, tool loops), AgyProvider (stream-json stdin transport for >32KB prompts, transcript_full.jsonl backend-swap detection), GeminiApiProvider, and the multi-family model catalog.",
+      "parent": null
+    },
+    {
+      "title": "Statistical Drift Detection and Causal Attribution",
+      "purpose": "Cover the pure-Python statistical engine: Wilson CIs, Evan Miller item-clustered paired SEs (arXiv:2411.00640), mid-p McNemar, Page-Hinkley, Beta-Bernoulli BOCPD, Welch's t-test, Cliff's delta, Benjamini-Hochberg FDR, instant zero-lag alerts, multi-timescale bucketing (day/week/month/year), and diagnose_divergence.",
+      "parent": null
+    },
+    {
+      "title": "Anonymous Community Reports and Trace Sanitizer",
+      "purpose": "Document privacy guarantees (stripping prompts, responses, thinking text, tool arguments, paths, emails, keys, IDs across agy_transcript, agy_json, openrouter_json, gemini_api_json), SHA-256 deduplication, ephemeral salted rate limiting, and NerfCheck-style low_sample aggregation.",
+      "parent": null
+    },
+    {
+      "title": "Dashboard, REST API, CLI, and Railway Deployment",
+      "purpose": "Document the public-first zero-CDN dashboard (Days/Weeks/Months/Years SVG charts, plain-English verdict, Privacy Preview), all FastAPI endpoints and Bearer auth boundaries, CLI commands including contribute --scan-agy-dir, daily spend cap, and single-service Railway Hobby SQLite WAL deployment.",
+      "parent": null
+    }
+  ]
+}
