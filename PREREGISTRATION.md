@@ -10,7 +10,9 @@ Inspired by `ninjahawk/livenerf`'s pre-registration discipline, this file record
   - OpenRouter: `google/gemini-4-neon`, `google/gemini-4-hydrogen`, `google/gemini-helium`
   - Antigravity CLI (`agy`): `gemini-4-neon-high`, `gemini-4-hydrogen-high`, `gemini-helium-high`
 - **Pinned Local Harness Version:** `agy 1.6.7` (recorded per run; changes emit `CLI_OR_SDK_VERSION_CHANGE`)
-- **Panel Hash (`panel_sha256`):** `PENDING_TICKET_02_VERIFICATION` *(updated automatically after `nerf-track verify-suite` in Wave 2)*
+- **Panel Hash (`panel_sha256`):**
+  - `daily` (26 tasks): `c7a4840d15a6138bd36d6b792c2d74a3a476916bd700af88177e5f5c0acbc390`
+  - `solo_lean` (6 tasks): `ac823181271e0d4150a9449576ec8bd16b7ece1b2e4d7422a31d39d1f95ea7fb`
 - **Daily OpenRouter Spend Cap:** `$0.25/day` (`NERF_TRACK_MAX_DAILY_USD=0.25`)
 - **LLM-as-a-Judge:** Explicitly **prohibited** (100% deterministic programmatic graders only)
 

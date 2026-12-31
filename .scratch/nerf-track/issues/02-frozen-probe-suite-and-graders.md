@@ -4,10 +4,10 @@
 
 **Blocked by:** 01: Project Scaffold & SQLite WAL Persistence
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Profiles supported: `solo_lean` (6 compact probes, 1/axis), `quick` (5 smoke probes), `daily` (26 probes), `full` (26x2), `cliff` (3 long-context tiers)
-- [ ] Every coding reference solution passes in an isolated Python subprocess (`-I`) and a broken stub fails
-- [ ] Every reasoning ground-truth answer is independently verified in tests
-- [ ] Refusal canaries inspect provider-native refusal flags plus phrase fallback alongside functional verification
-- [ ] Canonical `panel_sha256` is deterministic and recorded in `PREREGISTRATION.md`
+- [x] Profiles supported: `solo_lean` (6 compact probes, 1/axis), `quick` (6 smoke probes), `daily` (26 probes), `full` (26x2), `cliff` (3 long-context tiers)
+- [x] Every coding reference solution passes in an isolated Python subprocess (`-I`) and a broken stub fails
+- [x] Every reasoning ground-truth answer is independently verified in tests
+- [x] Refusal canaries inspect provider-native refusal flags plus phrase fallback alongside functional verification
+- [x] Canonical `panel_sha256` is deterministic and recorded in `PREREGISTRATION.md`
